@@ -6,6 +6,24 @@
  */
 export const APPS_DATA = [
   {
+    id: "generative-typography-bubbles",
+    repoName: "generative-typography-bubbles",
+    title: "Generative Typography Bubbles",
+    subtitle: "文字と泡の創発シミュレーション",
+    category: "game",
+    categoryLabel: "遊び・アート",
+    badge: "インタラクティブアート",
+    actionLabel: "文字を泡にして遊ぶ",
+    description:
+      "カーソルやタッチで触れると、文字を構成する無数の粒子が泡へと変化して上昇し弾けるジェネラティブアート。任意のテキスト入力・カラーテーマ切替・一斉泡化に対応しています。",
+    tags: ["ジェネラティブアート", "タイポグラフィ", "粒子物理", "タッチ対応"],
+    privacyNote: "登録不要・ブラウザ完結",
+    playUrl: "./play/generative-typography-bubbles/",
+    detailUrl: "./apps/generative-typography-bubbles.html",
+    repoUrl: "https://github.com/noppe7856/generative-typography-bubbles",
+    updatedAt: "2026-11-29"
+  },
+  {
     id: "monolith-quake",
     repoName: "monolith-quake",
     title: "MONOLITH",
@@ -65,5 +83,5 @@ export const CATEGORIES = [
   { id: "all", label: "すべて" },
   { id: "study", label: "学習・トレーニング" },
   { id: "tool", label: "べんりツール" },
-  { id: "game", label: "ミニゲーム" }
+  { id: "game", label: "遊び・アート" }
 ];

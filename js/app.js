@@ -24,6 +24,45 @@ function showToast(message) {
  * 各作品の個性を表現するカスタムSVGアートワーク（汎用グラデーション＋絵文字の代替）
  */
 function getAppArtwork(appId) {
+  if (appId === "generative-typography-bubbles") {
+    return `
+      <svg viewBox="0 0 560 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <radialGradient id="gtbGlow" cx="50%" cy="62%" r="55%">
+            <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#030b14" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="560" height="320" fill="#030b14"/>
+        <rect width="560" height="320" fill="url(#gtbGlow)"/>
+        <!-- Dotted typography "泡" / "A" silhouette transitioning into rising bubbles -->
+        <text x="242" y="218" text-anchor="middle" font-size="136" font-weight="900" fill="none" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="3 5">A</text>
+        <g fill="#7dd3fc">
+          <circle cx="204" cy="198" r="3"/><circle cx="212" cy="182" r="3"/><circle cx="220" cy="166" r="3"/>
+          <circle cx="228" cy="150" r="3"/><circle cx="236" cy="134" r="3"/><circle cx="244" cy="122" r="3.2"/>
+          <circle cx="252" cy="136" r="3"/><circle cx="260" cy="152" r="2.8"/><circle cx="268" cy="168" r="2.8"/>
+          <circle cx="276" cy="184" r="3"/><circle cx="282" cy="200" r="3"/>
+          <circle cx="224" cy="176" r="2.8"/><circle cx="236" cy="176" r="2.8"/><circle cx="248" cy="176" r="2.8"/><circle cx="260" cy="176" r="2.8"/>
+        </g>
+        <!-- Rising translucent bubbles breaking away -->
+        <g fill="none" stroke="#38bdf8">
+          <circle cx="308" cy="134" r="14" stroke-opacity="0.7" stroke-width="1.6"/>
+          <circle cx="304" cy="129" r="3" fill="#e0f2fe" stroke="none"/>
+          <circle cx="344" cy="96" r="22" stroke-opacity="0.6" stroke-width="1.6"/>
+          <circle cx="337" cy="89" r="4.5" fill="#e0f2fe" stroke="none"/>
+          <circle cx="288" cy="82" r="10" stroke-opacity="0.55" stroke-width="1.4"/>
+          <circle cx="386" cy="68" r="16" stroke-opacity="0.45" stroke-width="1.4"/>
+          <circle cx="326" cy="52" r="8" stroke-opacity="0.4" stroke-width="1.2"/>
+          <circle cx="176" cy="116" r="11" stroke-opacity="0.45" stroke-width="1.3"/>
+          <circle cx="152" cy="76" r="7" stroke-opacity="0.35" stroke-width="1.2"/>
+        </g>
+        <!-- Burst ring -->
+        <circle cx="386" cy="68" r="25" fill="none" stroke="#7dd3fc" stroke-opacity="0.3" stroke-width="1" stroke-dasharray="3 6"/>
+        <text x="86" y="284" font-family="ui-monospace, monospace" font-size="11" fill="#7dd3fc" fill-opacity="0.8" letter-spacing="1.2">TYPOGRAPHY TO BUBBLES</text>
+      </svg>
+    `;
+  }
+
   if (appId === "monolith-quake") {
     return `
       <svg viewBox="0 0 560 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">

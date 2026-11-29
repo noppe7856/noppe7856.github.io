@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Generative Typography Bubbles | 文字と泡の創発シミュレーション</title>
+    <meta name="description" content="カーソルで触れると文字を構成するエージェントが泡へ変化して上昇・破裂するジェネラティブアート＆創発シミュレーション。">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Generative Typography Bubbles | 文字と泡の創発シミュレーション">
+    <meta property="og:description" content="文字と泡の創発シミュレーション。触れるだけで粒子が泡となって舞い上がるインタラクティブWebアート。">
+    <meta property="og:url" content="https://noppe7856.github.io/play/generative-typography-bubbles/">
+    <meta property="og:image" content="https://noppe7856.github.io/assets/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #030b14;
+        }
+        #simCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            cursor: crosshair;
+        }
+        /* カスタムレンジスライダー */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.15);
+            height: 5px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            background: #7dd3fc;
+        }
+        /* スクロールバー非表示（パネル内） */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="relative text-slate-100">
+
+    <!-- メインシミュレーションキャンバス -->
+    <canvas id="simCanvas"></canvas>
+
+    <!-- 左上タイトル＆ステータスバッジ -->
+    <div class="fixed top-4 left-4 sm:top-6 sm:left-6 pointer-events-none z-10 flex flex-col gap-1.5">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/50 backdrop-blur-md border border-white/10 shadow-lg w-fit">
+            <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+            <span class="text-xs font-medium tracking-wider uppercase text-sky-200/90">Generative Agent System</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white/95 drop-shadow-md">
+            Typography <span class="text-sky-400 font-light">to</span> Bubbles
+        </h1>
+        <p class="text-xs text-slate-300/75 max-w-xs hidden sm:block">
+            カーソルで触れるかクリックすると、文字を構成するエージェントが泡へと変化して上昇し、弾けます。
+        </p>
+    </div>
+
+    <!-- 右上コントロールパネル（ガラスモーフィズム） -->
+    <div id="controlWrapper" class="fixed top-4 right-4 sm:top-6 sm:right-6 z-20 flex flex-col items-end">
+        <!-- 折りたたみトグルボタン -->
+        <button id="togglePanelBtn" class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-900/65 hover:bg-slate-800/80 backdrop-blur-xl border border-white/15 shadow-xl text-xs font-medium text-white transition-all active:scale-95">
+            <svg id="panelIcon" class="w-4 h-4 text-sky-400 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+            </svg>
+            <span id="toggleBtnText">Parameters</span>
+        </button>
+
+        <!-- パラメータ本体 -->
+        <div id="controlPanel" class="mt-2.5 w-72 sm:w-80 max-h-[82vh] overflow-y-auto no-scrollbar rounded-2xl bg-slate-950/70 backdrop-blur-2xl border border-white/15 shadow-2xl p-4 sm:p-5 transition-all duration-300 origin-top-right">
+            
+            <!-- 1. テキスト入力 -->
+            <div class="mb-4">
+                <div class="flex justify-between items-center mb-1.5">
+                    <label for="textInput" class="text-xs font-semibold text-slate-200 tracking-wide">テキスト (Text)</label>
+                    <span id="agentCountBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-sky-300">0 agents</span>
+                </div>
+                <input type="text" id="textInput" value="泡になる文字" maxlength="16" placeholder="文字を入力..."
+                    class="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400 focus:bg-white/15 transition-colors select-text">
+                <!-- プリセットワード -->
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                    <button type="button" class="preset-word text-[11px] px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 transition" data-word="泡になる文字">泡になる文字</button>
+                    <button type="button" class="preset-word text-[11px] px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 transition" data-word="BUBBLE">BUBBLE</button>
+                    <button type="button" class="preset-word text-[11px] px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 transition" data-word="創発・浮遊">創発・浮遊</button>
+                    <button type="button" class="preset-word text-[11px] px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 transition" data-word="EMERGE">EMERGE</button>
+                </div>
+            </div>
+
+            <hr class="border-white/10 my-3.5">
+
+            <!-- 2. パラメータスライダー群 -->
+            <div class="space-y-3.5">
+                <!-- サンプリング密度 -->
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">サンプリング密度 (Density)</span>
+                        <span id="valDensity" class="font-mono text-sky-300">中</span>
+                    </div>
+                    <input type="range" id="paramDensity" min="5" max="14" step="1" value="8" class="w-full">
+                </div>
+
+                <!-- 浮力・上昇スピード -->
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">浮力・上昇速度 (Buoyancy)</span>
+                        <span id="valBuoyancy" class="font-mono text-sky-300">1.0</span>
+                    </div>
+                    <input type="range" id="paramBuoyancy" min="0.3" max="2.5" step="0.1" value="1.0" class="w-full">
+                </div>
+
+                <!-- 破裂サイズ閾値 -->
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">破裂サイズ閾値 (Pop Size)</span>
+                        <span id="valPopSize" class="font-mono text-sky-300">18px</span>
+                    </div>
+                    <input type="range" id="paramPopSize" min="10" max="34" step="1" value="18" class="w-full">
+                </div>
+
+                <!-- 復元力 -->
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">文字の復元力 (Spring)</span>
+                        <span id="valSpring" class="font-mono text-sky-300">0.06</span>
+                    </div>
+                    <input type="range" id="paramSpring" min="0.02" max="0.15" step="0.01" value="0.06" class="w-full">
+                </div>
+
+                <!-- 自動泡化レート -->
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">自動泡化レート (Auto Dissolve)</span>
+                        <span id="valAuto" class="font-mono text-sky-300">25%</span>
+                    </div>
+                    <input type="range" id="paramAuto" min="0" max="100" step="5" value="25" class="w-full">
+                </div>
+            </div>
+
+            <hr class="border-white/10 my-3.5">
+
+            <!-- 3. カラーテーマ切替 -->
+            <div class="mb-4">
+                <span class="block text-xs font-semibold text-slate-200 mb-2">カラーテーマ (Theme)</span>
+                <div class="grid grid-cols-4 gap-2">
+                    <button type="button" class="theme-btn active flex flex-col items-center gap-1 p-1.5 rounded-xl border border-sky-400 bg-white/10 transition" data-theme="abyss">
+                        <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-cyan-500 to-blue-300 shadow-inner"></span>
+                        <span class="text-[10px] text-slate-200">深海</span>
+                    </button>
+                    <button type="button" class="theme-btn flex flex-col items-center gap-1 p-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition" data-theme="soda">
+                        <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-emerald-400 to-lime-200 shadow-inner"></span>
+                        <span class="text-[10px] text-slate-200">ソーダ</span>
+                    </button>
+                    <button type="button" class="theme-btn flex flex-col items-center gap-1 p-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition" data-theme="coral">
+                        <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-rose-500 to-amber-300 shadow-inner"></span>
+                        <span class="text-[10px] text-slate-200">サンゴ</span>
+                    </button>
+                    <button type="button" class="theme-btn flex flex-col items-center gap-1 p-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition" data-theme="mono">
+                        <span class="w-5 h-5 rounded-full bg-gradient-to-tr from-slate-400 to-white shadow-inner"></span>
+                        <span class="text-[10px] text-slate-200">白銀</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4. アクションボタン -->
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="btnBurstAll" class="py-2 px-3 rounded-xl bg-sky-500/80 hover:bg-sky-400 text-slate-950 font-semibold text-xs shadow-lg shadow-sky-500/20 transition active:scale-95">
+                    一斉に泡化 (Burst)
+                </button>
+                <button type="button" id="btnReset" class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-medium text-xs transition active:scale-95">
+                    再凝集 (Re-form)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 下部操作ヒント（モバイル対応） -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 pointer-events-none z-10 text-center">
+        <span class="px-3.5 py-1.5 rounded-full bg-slate-950/50 backdrop-blur-md border border-white/10 text-[11px] text-slate-300/80 whitespace-nowrap">
+            Touch / Hover to release bubbles &bull; Click to shockwave
+        </span>
+    </div>
+
+    <script>
+        /**
+         * Generative Typography Bubbles
+         * 文字の輪郭からサンプリングされた自律エージェントが、
+         * 刺激や時間経過によって水泡へとモーフィング・上昇し、破裂・再凝集するシミュレーション。
+         */
+        (() => {
+            const canvas = document.getElementById('simCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // オフスクリーンキャンバス（テキストのピクセル解析用）
+            const offCanvas = document.createElement('canvas');
+            const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+
+            // カラーテーマ定義
+            const THEMES = {
+                abyss: {
+                    bgTop: '#030b14',
+                    bgBottom: '#072235',
+                    glyphColor: 'rgba(186, 230, 253, 0.92)',
+                    bubbleStroke: 'rgba(125, 211, 252, 0.85)',
+                    bubbleFill: 'rgba(56, 189, 248, 0.14)',
+                    highlight: 'rgba(255, 255, 255, 0.9)',
+                    droplet: '#7dd3fc',
+                    ambient: 'rgba(56, 189, 248, 0.08)'
+                },
+                soda: {
+                    bgTop: '#02120e',
+                    bgBottom: '#063326',
+                    glyphColor: 'rgba(167, 243, 208, 0.92)',
+                    bubbleStroke: 'rgba(110, 231, 183, 0.85)',
+                    bubbleFill: 'rgba(16, 185, 129, 0.14)',
+                    highlight: 'rgba(254, 249, 195, 0.95)',
+                    droplet: '#a7f3d0',
+                    ambient: 'rgba(52, 211, 153, 0.08)'
+                },
+                coral: {
+                    bgTop: '#14060d',
+                    bgBottom: '#331020',
+                    glyphColor: 'rgba(254, 205, 211, 0.92)',
+                    bubbleStroke: 'rgba(253, 164, 175, 0.85)',
+                    bubbleFill: 'rgba(244, 63, 94, 0.14)',
+                    highlight: 'rgba(255, 241, 242, 0.95)',
+                    droplet: '#fda4af',
+                    ambient: 'rgba(251, 113, 133, 0.08)'
+                },
+                mono: {
+                    bgTop: '#09090b',
+                    bgBottom: '#1c1c21',
+                    glyphColor: 'rgba(244, 244, 245, 0.92)',
+                    bubbleStroke: 'rgba(212, 212, 216, 0.85)',
+                    bubbleFill: 'rgba(255, 255, 255, 0.10)',
+                    highlight: 'rgba(255, 255, 255, 0.95)',
+                    droplet: '#e4e4e7',
+                    ambient: 'rgba(255, 255, 255, 0.05)'
+                }
+            };
+
+            // システム状態とパラメータ
+            const state = {
+                width: window.innerWidth,
+                height: window.innerHeight,
+                dpr: Math.min(window.devicePixelRatio || 1, 2),
+                text: '泡になる文字',
+                density: 8,          // サンプリング間隔(px) - 小さいほど高密度
+                buoyancy: 1.0,       // 浮力倍率
+                popThreshold: 18,    // 破裂する半径(px)
+                spring: 0.06,        // ホームポジションへのバネ係数
+                autoDissolve: 0.25,  // 自動泡化確率係数
+                themeKey: 'abyss',
+                time: 0
+            };
+
+            // マウス・タッチインタラクション状態
+            const pointer = {
+                x: -9999,
+                y: -9999,
+                vx: 0,
+                vy: 0,
+                active: false,
+                radius: 75
+            };
+
+            // エージェント配列・飛沫パーティクル配列・背景環境泡
+            let agents = [];
+            let droplets = [];
+            let ambientBubbles = [];
+            let shockwaves = [];
+
+            // エージェントの表現に使う微小文字セット
+            const MICRO_CHARS = ['・', '。', '○', '◌', 'o', '°', '泡', '水'];
+
+            /**
+             * 1. 文字エージェントクラス
+             * 状態:
+             *  - 'text': 文字の一部としてホームポジション付近で呼吸・揺らぎ
+             *  - 'bubble': 文字から解放され、泡へとモーフィングしながら上昇・膨張
+             *  - 'respawn': 破裂後、透明状態からホームポジションへ戻り再凝集する待機状態
+             */
+            class TextAgent {
+                constructor(homeX, homeY, charGlyph, baseSize) {
+                    this.homeX = homeX;
+                    this.homeY = homeY;
+                    // 初期配置は少し散らばった位置から集合させる
+                    this.x = homeX + (Math.random() - 0.5) * 120;
+                    this.y = homeY + (Math.random() - 0.5) * 120;
+                    this.vx = 0;
+                    this.vy = 0;
+
+                    this.charGlyph = charGlyph;
+                    this.baseRadius = baseSize;
+                    this.radius = baseSize;
+
+                    // 個体差パラメータ
+                    this.phase = Math.random() * Math.PI * 2;
+                    this.wobbleSpeed = 0.02 + Math.random() * 0.03;
+                    this.wobbleAmp = 0.4 + Math.random() * 0.8;
+                    this.growthRate = 0.04 + Math.random() * 0.06;
+                    this.buoyancyOffset = 0.75 + Math.random() * 0.55;
+
+                    this.mode = 'text'; // 'text' | 'bubble' | 'respawn'
+                    this.morph = 0;     // 0: 完全な文字ドット, 1: 完全な泡
+                    this.alpha = 0;     // フェードイン用
+                    this.respawnTimer = 0;
+                }
+
+                // 泡状態へ遷移させるトリガー
+                releaseToBubble(impulseX = 0, impulseY = 0) {
+                    if (this.mode !== 'text') return;
+                    this.mode = 'bubble';
+                    this.vx += impulseX + (Math.random() - 0.5) * 1.5;
+                    this.vy += impulseY - (0.5 + Math.random() * 1.2);
+                }
+
+                // 破裂処理（飛沫を生成し、再凝集タイマーをセット）
+                pop() {
+                    const count = Math.floor(5 + this.radius * 0.45);
+                    for (let i = 0; i < count; i++) {
+                        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+                        const speed = 1.5 + Math.random() * 3.8;
+                        droplets.push(new Droplet(
+                            this.x + Math.cos(angle) * (this.radius * 0.5),
+                            this.y + Math.sin(angle) * (this.radius * 0.5),
+                            Math.cos(angle) * speed,
+                            Math.sin(angle) * speed - 0.5
+                        ));
+                    }
+
+                    // 状態リセット（リスポーン待機へ）
+                    this.mode = 'respawn';
+                    this.respawnTimer = 35 + Math.floor(Math.random() * 45);
+                    this.morph = 0;
+                    this.alpha = 0;
+                    this.radius = this.baseRadius;
+                    // ホームポジションの少し下側から浮かび上がるように再出現
+                    this.x = this.homeX + (Math.random() - 0.5) * 30;
+                    this.y = this.homeY + 25 + Math.random() * 30;
+                    this.vx = 0;
+                    this.vy = 0;
+                }
+
+                update() {
+                    this.phase += this.wobbleSpeed;
+
+                    if (this.mode === 'text') {
+                        // 徐々に不透明度を1へ
+                        if (this.alpha < 1) this.alpha = Math.min(1, this.alpha + 0.04);
+                        if (this.morph > 0) this.morph = Math.max(0, this.morph - 0.05);
+
+                        // 水中で呼吸するような微小なゆらぎターゲット
+                        const targetX = this.homeX + Math.cos(this.phase) * 2.2;
+                        const targetY = this.homeY + Math.sin(this.phase * 1.2) * 2.2;
+
+                        // バネの復元力
+                        const ax = (targetX - this.x) * state.spring;
+                        const ay = (targetY - this.y) * state.spring;
+
+                        this.vx = (this.vx + ax) * 0.82;
+                        this.vy = (this.vy + ay) * 0.82;
+
+                        this.x += this.vx;
+                        this.y += this.vy;
+
+                        // ポインター（マウス/タッチ）との反発＆泡化判定
+                        const dx = this.x - pointer.x;
+                        const dy = this.y - pointer.y;
+                        const distSq = dx * dx + dy * dy;
+                        const hitR = pointer.radius;
+
+                        if (distSq < hitR * hitR) {
+                            const dist = Math.sqrt(distSq) || 1;
+                            const force = (1 - dist / hitR) * 3.2;
+                            this.releaseToBubble((dx / dist) * force, (dy / dist) * force - 0.8);
+                        } else if (state.autoDissolve > 0) {
+                            // 自動泡化モード：端や上部にあるエージェントほど自然に泡になりやすい
+                            const probability = (state.autoDissolve * 0.00045);
+                            if (Math.random() < probability) {
+                                this.releaseToBubble(0, -0.4);
+                            }
+                        }
+
+                    } else if (this.mode === 'bubble') {
+                        // 泡へのモーフィング進行
+                        if (this.morph < 1) {
+                            this.morph = Math.min(1, this.morph + 0.045);
+                        }
+
+                        // 上向きの浮力と左右への正弦波スウェイ（水中の抵抗）
+                        const upwardAccel = -0.045 * state.buoyancy * this.buoyancyOffset;
+                        const swayAccel = Math.sin(this.phase * 1.8) * 0.06 * this.wobbleAmp;
+
+                        this.vy += upwardAccel;
+                        this.vx += swayAccel;
+
+                        // 終端速度の制限と水の粘性減衰
+                        this.vx *= 0.94;
+                        this.vy *= 0.96;
+
+                        this.x += this.vx;
+                        this.y += this.vy;
+
+                        // 上昇に伴い泡が膨張する
+                        this.radius += this.growthRate * (0.7 + state.buoyancy * 0.3);
+
+                        // 破裂判定：半径が閾値を超えるか、画面上端に到達
+                        const maxR = state.popThreshold * this.buoyancyOffset;
+                        if (this.radius >= maxR || this.y < 30) {
+                            this.pop();
+                        }
+
+                    } else if (this.mode === 'respawn') {
+                        this.respawnTimer--;
+                        if (this.respawnTimer <= 0) {
+                            this.mode = 'text';
+                        }
+                    }
+                }
+
+                draw(ctx, theme) {
+                    if (this.mode === 'respawn' || this.alpha <= 0.01) return;
+
+                    ctx.save();
+                    ctx.globalAlpha = this.alpha;
+
+                    // 1. 文字グリフの描画（morphが1に近づくとフェードアウト）
+                    if (this.morph < 0.85) {
+                        const textAlpha = (1 - this.morph) * this.alpha;
+                        ctx.globalAlpha = textAlpha;
+                        ctx.fillStyle = theme.glyphColor;
+                        const fontSize = Math.max(8, this.baseRadius * 2.3);
+                        ctx.font = `600 ${fontSize}px 'Inter', 'Noto Sans JP', sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(this.charGlyph, this.x, this.y);
+                    }
+
+                    // 2. 水泡（シャボン玉）の描画（morphに応じて出現・膨張）
+                    if (this.morph > 0.05) {
+                        const r = this.radius;
+                        // 泡の縦横の微細な弾性変形（プルプル感）
+                        const stretchX = 1 + Math.sin(this.phase * 2.5) * 0.06 * this.morph;
+                        const stretchY = 1 - Math.sin(this.phase * 2.5) * 0.06 * this.morph;
+
+                        ctx.globalAlpha = this.morph * this.alpha;
+                        ctx.translate(this.x, this.y);
+                        ctx.scale(stretchX, stretchY);
+
+                        // 泡の半透明ボディ
+                        ctx.beginPath();
+                        ctx.arc(0, 0, r, 0, Math.PI * 2);
+                        ctx.fillStyle = theme.bubbleFill;
+                        ctx.fill();
+
+                        // 泡の輪郭線
+                        ctx.lineWidth = Math.max(1, r * 0.09);
+                        ctx.strokeStyle = theme.bubbleStroke;
+                        ctx.stroke();
+
+                        // 光の反射ハイライト（左上の三日月〜楕円ハイライト）
+                        if (r > 3.5) {
+                            ctx.beginPath();
+                            ctx.arc(-r * 0.34, -r * 0.34, r * 0.24, 0, Math.PI * 2);
+                            ctx.fillStyle = theme.highlight;
+                            ctx.fill();
+
+                            // 右下の小さな二次反射
+                            if (r > 8) {
+                                ctx.beginPath();
+                                ctx.arc(r * 0.38, r * 0.38, r * 0.1, 0, Math.PI * 2);
+                                ctx.fillStyle = theme.bubbleStroke;
+                                ctx.fill();
+                            }
+                        }
+                    }
+
+                    ctx.restore();
+                }
+            }
+
+            /**
+             * 2. 泡が弾けた瞬間の飛沫（水滴パーティクル）クラス
+             */
+            class Droplet {
+                constructor(x, y, vx, vy) {
+                    this.x = x;
+                    this.y = y;
+                    this.vx = vx;
+                    this.vy = vy;
+                    this.radius = 1.2 + Math.random() * 2.0;
+                    this.life = 1.0;
+                    this.decay = 0.035 + Math.random() * 0.03;
+                }
+
+                update() {
+                    this.vx *= 0.92;
+                    this.vy = this.vy * 0.92 + 0.04; // わずかな重力と抵抗
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    this.life -= this.decay;
+                }
+
+                draw(ctx, theme) {
+                    if (this.life <= 0) return;
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, this.life);
+                    ctx.fillStyle = theme.droplet;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius * this.life, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            /**
+             * 3. クリック時の衝撃波リングエフェクト
+             */
+            class Shockwave {
+                constructor(x, y) {
+                    this.x = x;
+                    this.y = y;
+                    this.radius = 10;
+                    this.maxRadius = 190;
+                    this.alpha = 0.7;
+                }
+
+                update() {
+                    this.radius += (this.maxRadius - this.radius) * 0.14;
+                    this.alpha -= 0.035;
+                }
+
+                draw(ctx, theme) {
+                    if (this.alpha <= 0) return;
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, this.alpha);
+                    ctx.strokeStyle = theme.bubbleStroke;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            /**
+             * キャンバスリサイズとオフスクリーンサンプリングによるエージェント生成
+             */
+            function resizeCanvas() {
+                state.width = window.innerWidth;
+                state.height = window.innerHeight;
+                state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                canvas.width = state.width * state.dpr;
+                canvas.height = state.height * state.dpr;
+                ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
+                offCanvas.width = state.width;
+                offCanvas.height = state.height;
+
+                initAmbientBubbles();
+                sampleTextToAgents();
+            }
+
+            // 背景を漂う極小の環境泡を初期化
+            function initAmbientBubbles() {
+                ambientBubbles = [];
+                const count = Math.floor((state.width * state.height) / 28000);
+                for (let i = 0; i < count; i++) {
+                    ambientBubbles.push({
+                        x: Math.random() * state.width,
+                        y: Math.random() * state.height,
+                        r: 1 + Math.random() * 3.5,
+                        speed: 0.2 + Math.random() * 0.6,
+                        phase: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+
+            /**
+             * 入力されたテキストをオフスクリーンに描画し、ピクセルデータからエージェント座標を抽出
+             */
+            function sampleTextToAgents() {
+                const text = state.text.trim() || 'BUBBLE';
+                offCtx.clearRect(0, 0, state.width, state.height);
+
+                // 画面幅に応じてフォントサイズを自動調整
+                const maxTextWidth = state.width * 0.84;
+                let fontSize = Math.min(state.width * 0.18, state.height * 0.28, 210);
+                offCtx.font = `700 ${fontSize}px 'Inter', 'Noto Sans JP', sans-serif`;
+
+                let measured = offCtx.measureText(text).width;
+                if (measured > maxTextWidth) {
+                    fontSize = Math.max(28, Math.floor(fontSize * (maxTextWidth / measured)));
+                }
+
+                offCtx.font = `700 ${fontSize}px 'Inter', 'Noto Sans JP', sans-serif`;
+                offCtx.fillStyle = '#ffffff';
+                offCtx.textAlign = 'center';
+                offCtx.textBaseline = 'middle';
+                offCtx.fillText(text, state.width / 2, state.height / 2);
+
+                const imgData = offCtx.getImageData(0, 0, state.width, state.height).data;
+                const step = state.density;
+                const newAgents = [];
+
+                // パフォーマンス保護のため上限を設けつつグリッド走査
+                const baseDotRadius = Math.max(2.0, step * 0.34);
+
+                for (let y = 0; y < state.height; y += step) {
+                    for (let x = 0; x < state.width; x += step) {
+                        const idx = (y * state.width + x) * 4;
+                        const alpha = imgData[idx + 3];
+                        if (alpha > 128) {
+                            // 入力文字列の文字＋装飾記号からエージェントのグリフを決定
+                            const charPool = text.replace(/\s+/g, '') + '○・°';
+                            const glyph = charPool[Math.floor(Math.random() * charPool.length)];
+                            newAgents.push(new TextAgent(x, y, glyph, baseDotRadius));
+                        }
+                    }
+                }
+
+                agents = newAgents;
+                document.getElementById('agentCountBadge').textContent = `${agents.length} agents`;
+            }
+
+            /**
+             * クリック／タップ時の衝撃波：範囲内の文字エージェントを一気に泡化させる
+             */
+            function triggerShockwave(x, y) {
+                shockwaves.push(new Shockwave(x, y));
+                const blastRadius = 175;
+                for (let i = 0; i < agents.length; i++) {
+                    const a = agents[i];
+                    if (a.mode !== 'text') continue;
+                    const dx = a.x - x;
+                    const dy = a.y - y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < blastRadius) {
+                        const power = (1 - dist / blastRadius) * 5.5;
+                        const angle = Math.atan2(dy, dx);
+                        a.releaseToBubble(Math.cos(angle) * power, Math.sin(angle) * power - 1.2);
+                    }
+                }
+            }
+
+            /**
+             * メインアニメーションループ
+             */
+            function animate() {
+                state.time += 0.016;
+                const theme = THEMES[state.themeKey];
+
+                // 1. 深海グラデーション背景の描画
+                const bgGrad = ctx.createLinearGradient(0, 0, 0, state.height);
+                bgGrad.addColorStop(0, theme.bgTop);
+                bgGrad.addColorStop(1, theme.bgBottom);
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, state.width, state.height);
+
+                // 2. 背景の環境泡を描画・更新
+                ctx.fillStyle = theme.ambient;
+                for (let i = 0; i < ambientBubbles.length; i++) {
+                    const b = ambientBubbles[i];
+                    b.y -= b.speed * state.buoyancy;
+                    b.x += Math.sin(state.time + b.phase) * 0.3;
+                    if (b.y < -10) {
+                        b.y = state.height + 10;
+                        b.x = Math.random() * state.width;
+                    }
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 3. 衝撃波リングの更新・描画
+                for (let i = shockwaves.length - 1; i >= 0; i--) {
+                    shockwaves[i].update();
+                    shockwaves[i].draw(ctx, theme);
+                    if (shockwaves[i].alpha <= 0) {
+                        shockwaves.splice(i, 1);
+                    }
+                }
+
+                // 4. 文字・泡エージェントの更新・描画
+                for (let i = 0; i < agents.length; i++) {
+                    agents[i].update();
+                    agents[i].draw(ctx, theme);
+                }
+
+                // 5. 破裂時の飛沫パーティクル更新・描画
+                for (let i = droplets.length - 1; i >= 0; i--) {
+                    droplets[i].update();
+                    droplets[i].draw(ctx, theme);
+                    if (droplets[i].life <= 0) {
+                        droplets.splice(i, 1);
+                    }
+                }
+
+                requestAnimationFrame(animate);
+            }
+
+            // ==========================================
+            // イベントリスナー＆UIバインディング
+            // ==========================================
+            window.addEventListener('resize', resizeCanvas);
+
+            // マウスイベント
+            canvas.addEventListener('mousemove', (e) => {
+                pointer.x = e.clientX;
+                pointer.y = e.clientY;
+                pointer.active = true;
+            });
+
+            canvas.addEventListener('mouseleave', () => {
+                pointer.x = -9999;
+                pointer.y = -9999;
+                pointer.active = false;
+            });
+
+            canvas.addEventListener('mousedown', (e) => {
+                triggerShockwave(e.clientX, e.clientY);
+            });
+
+            // タッチイベント（スマホ・タブレット完全対応）
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 0) {
+                    const t = e.touches[0];
+                    pointer.x = t.clientX;
+                    pointer.y = t.clientY;
+                    triggerShockwave(t.clientX, t.clientY);
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (e.touches.length > 0) {
+                    const t = e.touches[0];
+                    pointer.x = t.clientX;
+                    pointer.y = t.clientY;
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchend', () => {
+                pointer.x = -9999;
+                pointer.y = -9999;
+            });
+
+            // コントロールパネルの折りたたみ
+            const togglePanelBtn = document.getElementById('togglePanelBtn');
+            const controlPanel = document.getElementById('controlPanel');
+            let isPanelOpen = true;
+
+            togglePanelBtn.addEventListener('click', () => {
+                isPanelOpen = !isPanelOpen;
+                if (isPanelOpen) {
+                    controlPanel.classList.remove('hidden');
+                } else {
+                    controlPanel.classList.add('hidden');
+                }
+            });
+
+            // テキスト入力とプリセットボタン
+            const textInput = document.getElementById('textInput');
+            textInput.addEventListener('input', (e) => {
+                state.text = e.target.value;
+                sampleTextToAgents();
+            });
+
+            document.querySelectorAll('.preset-word').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const word = btn.getAttribute('data-word');
+                    textInput.value = word;
+                    state.text = word;
+                    sampleTextToAgents();
+                });
+            });
+
+            // パラメータスライダー連携
+            const paramDensity = document.getElementById('paramDensity');
+            const valDensity = document.getElementById('valDensity');
+            paramDensity.addEventListener('input', (e) => {
+                // スライダー右に行くほど高密度（間隔を狭く）にするため反転
+                const raw = parseInt(e.target.value, 10);
+                state.density = 19 - raw; // 5..14 -> 14..5
+                valDensity.textContent = raw >= 12 ? '高' : raw >= 8 ? '中' : '粗';
+                sampleTextToAgents();
+            });
+
+            const paramBuoyancy = document.getElementById('paramBuoyancy');
+            const valBuoyancy = document.getElementById('valBuoyancy');
+            paramBuoyancy.addEventListener('input', (e) => {
+                state.buoyancy = parseFloat(e.target.value);
+                valBuoyancy.textContent = state.buoyancy.toFixed(1);
+            });
+
+            const paramPopSize = document.getElementById('paramPopSize');
+            const valPopSize = document.getElementById('valPopSize');
+            paramPopSize.addEventListener('input', (e) => {
+                state.popThreshold = parseInt(e.target.value, 10);
+                valPopSize.textContent = `${state.popThreshold}px`;
+            });
+
+            const paramSpring = document.getElementById('paramSpring');
+            const valSpring = document.getElementById('valSpring');
+            paramSpring.addEventListener('input', (e) => {
+                state.spring = parseFloat(e.target.value);
+                valSpring.textContent = state.spring.toFixed(2);
+            });
+
+            const paramAuto = document.getElementById('paramAuto');
+            const valAuto = document.getElementById('valAuto');
+            paramAuto.addEventListener('input', (e) => {
+                const pct = parseInt(e.target.value, 10);
+                state.autoDissolve = pct / 100;
+                valAuto.textContent = `${pct}%`;
+            });
+
+            // カラーテーマ切替
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.theme-btn').forEach(b => {
+                        b.classList.remove('border-sky-400', 'bg-white/10');
+                        b.classList.add('border-white/10', 'bg-white/5');
+                    });
+                    btn.classList.remove('border-white/10', 'bg-white/5');
+                    btn.classList.add('border-sky-400', 'bg-white/10');
+                    state.themeKey = btn.getAttribute('data-theme');
+                });
+            });
+
+            // 一斉に泡化ボタン
+            document.getElementById('btnBurstAll').addEventListener('click', () => {
+                for (let i = 0; i < agents.length; i++) {
+                    const a = agents[i];
+                    if (a.mode === 'text') {
+                        // 一気に全弾けせず少し時間差のランダム初速を与えて有機的に上昇させる
+                        a.releaseToBubble((Math.random() - 0.5) * 2.5, -Math.random() * 2.5);
+                    }
+                }
+            });
+
+            // リセット（再凝集）ボタン
+            document.getElementById('btnReset').addEventListener('click', () => {
+                sampleTextToAgents();
+            });
+
+            // 初期化とループ開始
+            window.addEventListener('load', () => {
+                resizeCanvas();
+                animate();
+            });
+        })();
+    </script>
+
+    <!-- Portal Return & Support Pill -->
+    <div class="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-20 flex items-center gap-2">
+        <a href="../../" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/65 hover:bg-slate-800/85 backdrop-blur-md border border-white/15 text-xs font-medium text-slate-200 transition">
+            ← アプリ広場へ戻る
+        </a>
+        <a href="../../#support" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-900/65 hover:bg-slate-800/85 backdrop-blur-md border border-white/15 text-xs font-medium text-sky-300 transition">
+            応援する
+        </a>
+    </div>
+    <script type="module" src="https://noppe7856.github.io/js/analytics.js" data-app-id="generative-typography-bubbles"></script>
+</body>
+</html>
